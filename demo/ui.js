@@ -8,7 +8,7 @@ export function mountDemo({createEngine}) {
   let engine, current, fetching = true, retryAction = null;
   let composing = false;
 
-  function state(busy, message, {error = false, again = null} = {}) {
+  function state(busy, message, {error = false, again = null, keepInput = false} = {}) {
     fetching = busy;
     retryAction = again;
     q("busy").hidden = !busy;
@@ -17,7 +17,7 @@ export function mountDemo({createEngine}) {
     q("status-line").hidden = !message;
     retry.hidden = !again;
     system.disabled = busy || !engine;
-    command.disabled = busy || !current;
+    command.disabled = !current || (busy && !keepInput);
     roll.disabled = busy || !current;
   }
 
@@ -46,9 +46,9 @@ export function mountDemo({createEngine}) {
       if (item && info.name && info.name !== id) item.textContent = info.name;
       showHelp(info);
       state(false, "");
-      if (focus) command.focus();
+      if (focus) command.focus({preventScroll: true});
     } catch {
-      state(false, "ゲームシステムを読み込めませんでした。再試行するか、別のシステムを選んでください。",
+      state(false, "システムを読み込めませんでした。",
         {error: true, again: () => select(id, {focus: true})});
     }
   }
@@ -70,7 +70,7 @@ export function mountDemo({createEngine}) {
       await select(system.value);
     } catch {
       engine = null;
-      state(false, "BCDiceを初期化できませんでした。通信状況を確認して再試行してください。",
+      state(false, "初期化できませんでした。",
         {error: true, again: start});
     }
   }
@@ -85,7 +85,7 @@ export function mountDemo({createEngine}) {
     recall.addEventListener("click", () => {
       if (command.disabled) return;
       command.value = commandText;
-      command.focus();
+      command.focus({preventScroll: true});
       command.select();
     });
     const meta = document.createElement("span");
@@ -121,7 +121,7 @@ export function mountDemo({createEngine}) {
     if (fetching || !current || !raw.trim() || composing) return;
     const game = current;
     const refocus = document.activeElement === command || document.activeElement === roll;
-    state(true, "ロールしています…");
+    state(true, "ロール中…", {keepInput: true});
     try {
       const result = await engine.roll(game.id, raw);
       if (result !== null && typeof result?.text !== "string") throw new Error("Invalid roll result");
@@ -129,9 +129,9 @@ export function mountDemo({createEngine}) {
       if (result && command.value === raw) command.value = "";
       state(false, "");
     } catch {
-      state(false, "ロールに失敗しました。入力はそのままです。もう一度試してください。", {error: true});
+      state(false, "ロールに失敗しました。", {error: true});
     } finally {
-      if (refocus && document.activeElement === document.body) command.focus();
+      if (refocus && document.activeElement === document.body) command.focus({preventScroll: true});
     }
   });
   return start();

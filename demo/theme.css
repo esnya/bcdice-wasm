@@ -22,26 +22,41 @@
   --pico-font-size: 100%;
 }
 [hidden] { display: none !important; }
-.demo { max-inline-size: 43rem; margin-inline: auto; padding: 1rem; }
+.demo {
+  display: grid;
+  grid-template-rows: auto auto clamp(2.5rem, 21dvh, 9rem) minmax(0, 1fr) 1.9rem auto;
+  gap: .4rem;
+  block-size: min(100vh, 46rem);
+  block-size: min(100dvh, 46rem);
+  max-inline-size: 43rem;
+  margin-inline: auto;
+  padding: .8rem 1rem max(.75rem, env(safe-area-inset-bottom));
+}
+.toolbar { grid-row: 1; }
+#system { grid-row: 2; }
+#help { grid-row: 3; }
+#history { grid-row: 4; }
+.status-line { grid-row: 5; }
+.command-row { grid-row: 6; }
+.demo > * { grid-column: 1; min-inline-size: 0; }
 .toolbar, .status-line { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.toolbar { margin-block-end: .7rem; }
 .toolbar h1 { margin: 0; font-size: 1rem; font-weight: 600; }
 .toolbar a, .status-line { font-size: .85rem; }
 #system, #command, #roll, #status, #retry { margin: 0; }
-.status-line { margin-block: .5rem; color: var(--pico-muted-color); }
+.status-line { color: var(--pico-muted-color); }
 #status[data-error="true"] { color: #ffc0ae; }
-#retry { padding: .3rem .7rem; white-space: nowrap; }
+#retry { padding: .13rem .55rem; white-space: nowrap; }
 .spinner { display: inline-block; inline-size: .85em; block-size: .85em; border: .12em solid #785e3c; border-top-color: var(--pico-primary); border-radius: 50%; margin-inline-end: .45em; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
-#help { margin: .5rem 0 0; padding: .6rem; max-block-size: min(10rem, 27vh); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; }
-#history { max-block-size: min(24rem, 42vh); overflow: auto; margin-block-start: .75rem; }
+#help { margin: 0; padding: .6rem; overflow: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; }
+#history { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 #history-list { margin: 0; padding: 0; }
 #history-list li { list-style: none; display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding-block: .35rem; }
 .sent, .received { max-inline-size: 92%; padding: .35rem .65rem; margin: 0; border-radius: .55rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
 #history-list .sent { align-self: flex-end; background: #473723; color: #ffe3bb; border: 0; text-align: start; }
 .received { background: var(--pico-card-background-color); }
 .chat-meta { color: var(--pico-muted-color); font-size: .75rem; overflow-wrap: anywhere; }
-.command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; margin-block: .65rem 0; }
+.command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; margin: 0; }
 #command, #roll { block-size: 3.125rem; }
 .command-row input, .sent { font-family: var(--pico-font-family-monospace); }
