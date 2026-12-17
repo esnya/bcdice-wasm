@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ブラウザー内の WebAssembly で動く BCDice の試用ページ。">
+  <title>BCDice WASM | ダイスロール</title>
+  <link rel="stylesheet" href="./pico.min.css">
+  <link rel="stylesheet" href="./theme.css">
+  <script src="./main.js" type="module"></script>
+</head>
+<body>
+  <header class="container masthead">
+    <p class="wordmark"><span class="mark" aria-hidden="true">◆</span> Esnya Factory</p>
+    <hgroup><h1>BCDice <span>WASM</span></h1><p>ゲームシステムを選んで、コマンドを振る。</p></hgroup>
+  </header>
+  <main class="container workspace">
+    <article class="desk" aria-labelledby="desk-title">
+      <h2 id="desk-title">ロール</h2>
+      <label for="system">ゲームシステム</label>
+      <select id="system" disabled><option value="">読み込み前</option></select>
+      <form id="roll-form">
+        <label for="command">コマンド</label>
+        <div class="command-row">
+          <input id="command" type="text" required disabled spellcheck="false" autocapitalize="off" autocomplete="off"
+                 placeholder="例：2D6+1" aria-describedby="command-tip">
+          <button id="roll" type="submit" disabled>振る</button>
+        </div>
+        <small id="command-tip">Enterで実行</small>
+      </form>
+      <div class="status-line">
+        <p id="status" role="status" aria-live="polite" aria-atomic="true"><span id="busy" class="spinner" aria-hidden="true"></span><span id="status-text">初期化しています…</span></p>
+        <button id="retry" class="secondary outline" type="button" hidden>再試行</button>
+      </div>
+      <details id="help" hidden><summary>使えるコマンド</summary><p id="help-text" class="help-text"></p></details>
+      <noscript><p>ダイスを振るにはJavaScriptとWebAssemblyが必要です。</p></noscript>
+    </article>
+    <article class="history" aria-labelledby="history-title">
+      <header><div><h2 id="history-title">履歴</h2><p>このページを閉じると消えます。</p></div><button id="clear" class="secondary outline" type="button" disabled>消去</button></header>
+      <p id="empty" class="muted">ロール結果がここに表示されます。</p>
+      <ol id="history-list" aria-label="新しい結果から順に表示" tabindex="-1"></ol>
+    </article>
+  </main>
+  <footer class="container muted"><small>コマンドはブラウザー内で処理します。<span id="version"></span></small></footer>
+</body>
+</html>

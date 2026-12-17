@@ -1,0 +1,50 @@
+{
+  "name": "bcdice-wasm",
+  "version": "0.1.0",
+  "description": "Original BCDice on CRuby/WASM, with game systems loaded on demand",
+  "type": "module",
+  "license": "BSD-3-Clause",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/esnya/bcdice-wasm.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist/",
+    "bin/",
+    "LICENSE",
+    "README.md",
+    "THIRD_PARTY.md"
+  ],
+  "bin": {
+    "bcdice-wasm-copy-assets": "./bin/copy-assets.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:demo": "node scripts/build-demo.mjs",
+    "test": "node --test test/package-browser.test.mjs",
+    "pack:local": "npm pack",
+    "prepack": "node scripts/check-pack.mjs"
+  },
+  "devDependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.2",
+    "@picocss/pico": "2.1.1",
+    "@ruby/3.4-wasm-wasi": "2.10.1",
+    "@ruby/wasm-wasi": "2.10.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
+  }
+}
