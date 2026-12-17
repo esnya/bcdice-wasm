@@ -3,44 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="ブラウザー内の WebAssembly で動く BCDice の試用ページ。">
-  <title>BCDice WASM | ダイスロール</title>
+  <title>BCDice WASM</title>
   <link rel="stylesheet" href="./pico.min.css">
   <link rel="stylesheet" href="./theme.css">
   <script src="./main.js" type="module"></script>
 </head>
 <body>
-  <header class="container masthead">
-    <p class="wordmark"><span class="mark" aria-hidden="true">◆</span> Esnya Factory</p>
-    <hgroup><h1>BCDice <span>WASM</span></h1><p>ゲームシステムを選んで、コマンドを振る。</p></hgroup>
-  </header>
-  <main class="container workspace">
-    <article class="desk" aria-labelledby="desk-title">
-      <h2 id="desk-title">ロール</h2>
-      <label for="system">ゲームシステム</label>
-      <select id="system" disabled><option value="">読み込み前</option></select>
-      <form id="roll-form">
-        <label for="command">コマンド</label>
-        <div class="command-row">
-          <input id="command" type="text" required disabled spellcheck="false" autocapitalize="off" autocomplete="off"
-                 placeholder="例：2D6+1" aria-describedby="command-tip">
-          <button id="roll" type="submit" disabled>振る</button>
-        </div>
-        <small id="command-tip">Enterで実行</small>
-      </form>
-      <div class="status-line">
-        <p id="status" role="status" aria-live="polite" aria-atomic="true"><span id="busy" class="spinner" aria-hidden="true"></span><span id="status-text">初期化しています…</span></p>
-        <button id="retry" class="secondary outline" type="button" hidden>再試行</button>
-      </div>
-      <details id="help" hidden><summary>使えるコマンド</summary><p id="help-text" class="help-text"></p></details>
-      <noscript><p>ダイスを振るにはJavaScriptとWebAssemblyが必要です。</p></noscript>
-    </article>
-    <article class="history" aria-labelledby="history-title">
-      <header><div><h2 id="history-title">履歴</h2><p>このページを閉じると消えます。</p></div><button id="clear" class="secondary outline" type="button" disabled>消去</button></header>
-      <p id="empty" class="muted">ロール結果がここに表示されます。</p>
-      <ol id="history-list" aria-label="新しい結果から順に表示" tabindex="-1"></ol>
-    </article>
+  <main class="demo">
+    <header class="toolbar">
+      <h1>BCDice WASM</h1>
+      <a href="https://github.com/esnya/bcdice-wasm">GitHub</a>
+    </header>
+    <select id="system" aria-label="ゲームシステム" disabled><option value="">読み込み中…</option></select>
+    <div id="status-line" class="status-line">
+      <p id="status" role="status"><span id="busy" class="spinner" aria-hidden="true"></span><span id="status-text">読み込み中…</span></p>
+      <button id="retry" class="secondary outline" type="button" hidden>再試行</button>
+    </div>
+    <pre id="help" aria-label="コマンドのヘルプ" tabindex="0" hidden></pre>
+    <div id="history" role="log" aria-label="ロール履歴" tabindex="0" hidden><ol id="history-list"></ol></div>
+    <form id="roll-form" class="command-row">
+      <input id="command" aria-label="コマンド" type="text" required disabled spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="2D6+1">
+      <button id="roll" type="submit" disabled>振る</button>
+    </form>
   </main>
-  <footer class="container muted"><small>コマンドはブラウザー内で処理します。<span id="version"></span></small></footer>
 </body>
 </html>

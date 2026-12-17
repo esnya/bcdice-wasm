@@ -14,6 +14,7 @@ export function mountDemo({createEngine}) {
     q("busy").hidden = !busy;
     q("status").dataset.error = String(error);
     q("status-text").textContent = message;
+    q("status-line").hidden = !message;
     retry.hidden = !again;
     system.disabled = busy || !engine;
     command.disabled = busy || !current;
@@ -28,9 +29,9 @@ export function mountDemo({createEngine}) {
   }
 
   function showHelp(meta) {
-    q("help-text").textContent = meta?.help ?? "";
+    help.textContent = meta?.help ?? "";
     help.hidden = !meta?.help;
-    if (help.hidden) help.open = false;
+    help.scrollTop = 0;
   }
 
   async function select(id, {focus = false} = {}) {
@@ -42,9 +43,9 @@ export function mountDemo({createEngine}) {
       if (!info || info.id !== id || typeof info.name !== "string") throw new Error("Invalid game metadata");
       current = info;
       const item = [...system.options].find(element => element.value === id);
-      if (item && info.name && info.name !== id) item.textContent = info.name + " (" + id + ")";
+      if (item && info.name && info.name !== id) item.textContent = info.name;
       showHelp(info);
-      state(false, (info.name || id) + "：実行できます");
+      state(false, "");
       if (focus) command.focus();
     } catch {
       state(false, "ゲームシステムを読み込めませんでした。再試行するか、別のシステムを選んでください。",
@@ -63,7 +64,7 @@ export function mountDemo({createEngine}) {
         throw new Error("Invalid system catalog");
       }
       engine = candidate;
-      q("version").textContent = typeof engine.version === "string" ? " BCDice " + engine.version : "";
+
       system.replaceChildren(...ids.map(id => option(id, id)));
       system.value = ids.includes("DiceBot") ? "DiceBot" : ids[0];
       await select(system.value);
@@ -74,19 +75,11 @@ export function mountDemo({createEngine}) {
     }
   }
 
-  function updateHistory() {
-    const noItems = !list.firstElementChild;
-    q("empty").hidden = !noItems;
-    q("clear").disabled = noItems;
-  }
-
   function append(commandText, systemName, result) {
     const entry = document.createElement("li");
-    const header = document.createElement("div");
-    header.className = "roll-display";
     const recall = document.createElement("button");
     recall.type = "button";
-    recall.className = "secondary outline";
+    recall.className = "sent";
     recall.textContent = commandText;
     recall.title = "コマンド欄に戻す";
     recall.addEventListener("click", () => {
@@ -96,14 +89,17 @@ export function mountDemo({createEngine}) {
       command.select();
     });
     const meta = document.createElement("span");
+    meta.className = "chat-meta";
     meta.textContent = systemName + (result?.secret ? " · シークレット" : "");
     const msg = document.createElement("p");
-    msg.textContent = result?.text ?? "このゲームシステムでは有効なコマンドではありません。";
-    header.append(recall, meta);
-    entry.append(header, msg);
-    list.prepend(entry);
-    while (list.children.length > historyLimit) list.lastElementChild.remove();
-    updateHistory();
+    msg.className = "received";
+    msg.textContent = result?.text ?? "認識できないコマンドです。";
+    entry.append(recall, meta, msg);
+    const history = q("history");
+    history.hidden = false;
+    list.append(entry);
+    while (list.children.length > historyLimit) list.firstElementChild.remove();
+    history.scrollTop = history.scrollHeight;
   }
 
   system.addEventListener("change", () => {
@@ -131,21 +127,12 @@ export function mountDemo({createEngine}) {
       if (result !== null && typeof result?.text !== "string") throw new Error("Invalid roll result");
       append(raw, game.name || game.id, result);
       if (result && command.value === raw) command.value = "";
-      const summary = result?.secret ? "シークレットロールを履歴に追加しました。"
-        : result ? "ロール結果を履歴に追加しました。"
-        : "認識できないコマンドです。入力か「使えるコマンド」を確認してください。";
-      state(false, summary, {error: !result});
+      state(false, "");
     } catch {
       state(false, "ロールに失敗しました。入力はそのままです。もう一度試してください。", {error: true});
     } finally {
       if (refocus && document.activeElement === document.body) command.focus();
     }
   });
-  q("clear").addEventListener("click", () => {
-    list.replaceChildren();
-    updateHistory();
-    if (!command.disabled) command.focus();
-  });
-  updateHistory();
   return start();
 }
