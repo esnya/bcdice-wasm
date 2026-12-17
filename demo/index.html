@@ -23,7 +23,11 @@
     <div id="history" role="log" aria-label="ロール履歴" tabindex="0" hidden><ol id="history-list"></ol></div>
     <form id="roll-form" class="command-row">
       <input id="command" aria-label="コマンド" type="text" required disabled spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="2D6+1">
-      <button id="roll" type="submit" disabled>振る</button>
+      <button id="roll" type="submit" aria-label="振る" title="振る" disabled>
+        <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5m-6 6 6-6 6 6"/>
+        </svg>
+      </button>
     </form>
   </main>
 </body>
