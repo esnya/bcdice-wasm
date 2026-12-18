@@ -8,16 +8,17 @@ CIの成果物から npm の `.tgz` を展開せずにインストールしま�
 
 ```sh
 npm install ./bcdice-wasm-0.1.0.tgz
-npx --no-install bcdice-wasm-copy-assets public/bcdice-assets/3.17.0
+distribution=$(node --input-type=module -e "import {distribution} from 'bcdice-wasm'; console.log(distribution)")
+npx --no-install bcdice-wasm-copy-assets "public/bcdice-assets/$distribution"
 ```
 
-生成先を静的配信に含めてください。上の例は `public/` を静的公開する構成向けです。アプリの公開パスを基準にしたURLを渡せば、サブパス配信にも対応します。
+生成先を静的配信に含めてください。`distribution` はバンドルと同梱アセットの内容から決まる配布IDです。BCDice本体が同じ版でも、異なる配布を混ぜて配信しないでください。上の例は `public/` を静的公開する構成向けです。アプリの公開パスを基準にしたURLを渡せば、サブパス配信にも対応します。
 
 ```js
-import { createBCDice } from 'bcdice-wasm';
+import { createBCDice, distribution } from 'bcdice-wasm';
 
 const engine = await createBCDice({
-  assetBaseURL: new URL('./bcdice-assets/3.17.0/', document.baseURI),
+  assetBaseURL: new URL(`./bcdice-assets/${distribution}/`, document.baseURI),
 });
 console.log(engine.version, engine.listSystems());
 const { name, help } = await engine.loadGameSystem('Cthulhu7th');
@@ -34,18 +35,19 @@ console.log(name, help, result?.text);
 
 ## ビルドと検証
 
-CI/Debian系LinuxなどのPOSIX環境で、`.node-version` のNode、`.ruby-version` のRuby、Python 3.11以上を使います。ブラウザテストにはPlaywright用Chromiumが必要です。
+CI/Debian系LinuxなどのPOSIX環境で、`.node-version` のNode、`.ruby-version` のRuby（Bundler付き）を使います。ブラウザテストにはPlaywright用Chromiumが必要です。
 
 ```sh
 git submodule update --init
+bundle install
 npm ci
 npm run build
 npx --no-install playwright-core install chromium
-npm test
-npm pack
+npm pack --json --pack-destination .build > .build/pack.json
+BCDICE_TARBALL=".build/$(node -p "require('./.build/pack.json')[0].filename")" npm test
 npm run build:demo
 ```
 
-BCDice本体は `vendor/BCDice` のGit submoduleから取得し、作業ツリーではなく固定コミットを読みます。補助依存3点はRubyGems公式配信からSHA-256を照合して取得し、インストールは行いません。上流Rakefileと同じルールで、固定Racc 1.7.3から9本のパーサーを生成します。既に取得した検証済み `name-version.gem` を使う場合は `BCDICE_GEM_DIR` をそのフォルダーに設定できます。ビルド後、上流Rubyソース／翻訳の同梱ファイルをビルド入力とバイト比較します。生成物 `dist/`・`site/`・`.tgz` はコミットしません。
+BCDice本体は `vendor/BCDice` のGit submoduleから取得し、作業ツリーではなく固定コミットを読みます。Ruby補助依存は Bundler の `Gemfile.lock`（チェックサム付き）から取得し、同梱には純Rubyのソースと翻訳だけを使います。上流Rakefileのルールに従い、ロックしたRaccで生成したパーサーを含め、配布に入るファイルをビルド入力とバイト照合します。生成物 `dist/`・`site/`・`.tgz` はコミットしません。
 
-[上流のソースとライセンス](THIRD_PARTY.md)。 npm／Pages配布物では `assets/THIRD_PARTY/` に通知を同梱します。
+[上流のソースとライセンス](THIRD_PARTY.md)。 npm／Pages配布物では assets のルート下の `THIRD_PARTY/` に通知を同梱します。

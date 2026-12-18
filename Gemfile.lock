@@ -1,0 +1,24 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    concurrent-ruby (1.3.6)
+    i18n (1.8.11)
+      concurrent-ruby (~> 1.0)
+    racc (1.7.3)
+
+PLATFORMS
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  concurrent-ruby (= 1.3.6)
+  i18n (= 1.8.11)
+  racc (= 1.7.3)
+
+CHECKSUMS
+  concurrent-ruby (1.3.6) sha256=6b56837e1e7e5292f9864f34b69c5a2cbc75c0cf5338f1ce9903d10fa762d5ab
+  i18n (1.8.11) sha256=ae133354590b49070b87c83f8fe8cc064ffdc40ca76364535e100312e30cad6d
+  racc (1.7.3) sha256=b785ab8a30ec43bce073c51dbbe791fd27000f68d1c996c95da98bf685316905
+
+BUNDLED WITH
+   2.6.2

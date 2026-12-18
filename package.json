@@ -35,9 +35,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:demo": "node scripts/build-demo.mjs",
-    "test": "node --test test/package-browser.test.mjs",
-    "pack:local": "npm pack",
-    "prepack": "node scripts/check-pack.mjs"
+    "test": "node --test test/package-browser.test.mjs"
   },
   "devDependencies": {
     "@bjorn3/browser_wasi_shim": "0.4.2",

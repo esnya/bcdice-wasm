@@ -21,16 +21,24 @@ jobs:
           node-version-file: .node-version
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4.1'
+          bundler-cache: true
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright-core install --with-deps chromium
+      - name: Pack npm artifact
+        id: pack
+        run: |
+          npm pack --json --pack-destination .build > .build/pack.json
+          filename=$(node -p "require('./.build/pack.json')[0].filename")
+          echo "file=.build/$filename" >> "$GITHUB_OUTPUT"
       - run: npm test
-      - run: npm pack
+        env:
+          BCDICE_TARBALL: ${{ steps.pack.outputs.file }}
       - uses: actions/upload-artifact@v4
         with:
           name: bcdice-wasm-package
-          path: bcdice-wasm-*.tgz
+          path: ${{ steps.pack.outputs.file }}
+          include-hidden-files: true
       - run: npm run build:demo
       - name: Configure GitHub Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
