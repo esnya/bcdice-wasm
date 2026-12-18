@@ -1,7 +1,7 @@
 GEM
   remote: https://rubygems.org/
   specs:
-    concurrent-ruby (1.3.6)
+    concurrent-ruby (1.3.7)
     i18n (1.8.11)
       concurrent-ruby (~> 1.0)
     racc (1.7.3)
@@ -11,12 +11,12 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
-  concurrent-ruby (= 1.3.6)
+  concurrent-ruby (= 1.3.7)
   i18n (= 1.8.11)
   racc (= 1.7.3)
 
 CHECKSUMS
-  concurrent-ruby (1.3.6) sha256=6b56837e1e7e5292f9864f34b69c5a2cbc75c0cf5338f1ce9903d10fa762d5ab
+  concurrent-ruby (1.3.7) sha256=4412caec3a5ea2e5fdc52076724c071a81f2c0593d83b2ac8cbb8ca63b3151b0
   i18n (1.8.11) sha256=ae133354590b49070b87c83f8fe8cc064ffdc40ca76364535e100312e30cad6d
   racc (1.7.3) sha256=b785ab8a30ec43bce073c51dbbe791fd27000f68d1c996c95da98bf685316905
 
