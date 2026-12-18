@@ -8,9 +8,7 @@ const fetchFeatureKey = '__esnyaBCDiceWasmFetchFeature';
 const pendingRequestKey = '__esnyaBCDiceWasmRequest';
 const runRequest = 'JSON.generate(BCDiceWasmBridge.call(JSON.parse(JS.global[:__esnyaBCDiceWasmRequest].to_s)))';
 const featurePrefix = 'app/lib/bcdice/game_system/';
-const digestHex = async (bytes) =>
-  Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes)),
-    (n) => n.toString(16).padStart(2, '0')).join('');
+export const distribution = __BCDICE_DISTRIBUTION__;
 
 export async function createBCDice({ assetBaseURL, fetch: request = globalThis.fetch?.bind(globalThis) } = {}) {
   if (typeof request !== 'function') throw new TypeError('A fetch implementation is required');
@@ -18,7 +16,6 @@ export async function createBCDice({ assetBaseURL, fetch: request = globalThis.f
   if (!base.pathname.endsWith('/') || base.search || base.hash) {
     throw new TypeError('assetBaseURL must identify a directory ending in /, with no query or fragment');
   }
-  if (!globalThis.crypto?.subtle) throw new Error('BCDice needs a secure browser context (HTTPS or localhost)');
   if (globalThis[realmLock]) throw new Error('BCDice supports one engine per JavaScript realm (use separate Workers)');
   if (fetchFeatureKey in globalThis || pendingRequestKey in globalThis) {
     throw new Error('BCDice bridge globals are already in use');
@@ -30,12 +27,12 @@ export async function createBCDice({ assetBaseURL, fetch: request = globalThis.f
       if (!response.ok) throw new Error(`Unable to load BCDice asset ${file}: HTTP ${response.status}`);
       return response;
     };
-    const [wasm, core, index] = await Promise.all([
+    const index = await get('index.json').then((r) => r.json());
+    if (index.distribution !== distribution) throw new Error('BCDice package and asset distributions do not match');
+    const [wasm, core] = await Promise.all([
       get('ruby.wasm').then((r) => r.arrayBuffer()),
       get('core.json').then((r) => r.json()),
-      get('index.json').then((r) => r.json()),
     ]);
-    if (index.version !== __BCDICE_VERSION__) throw new Error('BCDice package and asset versions do not match');
     const tree = new Map();
     const mounted = new Set();
     const put = (path, contents) => {
@@ -59,7 +56,6 @@ export async function createBCDice({ assetBaseURL, fetch: request = globalThis.f
       if (!path.startsWith(featurePrefix) || path.split('/').includes('..') ||
           mounted.has(path) || !Object.hasOwn(index.features, path)) return false;
       const bytes = new Uint8Array(await (await get(path)).arrayBuffer());
-      if (await digestHex(bytes) !== index.features[path]) throw new Error(`BCDice asset SHA mismatch: ${path}`);
       put(path, bytes);
       return true;
     };
@@ -89,6 +85,7 @@ export async function createBCDice({ assetBaseURL, fetch: request = globalThis.f
     const help = (id) => invoke('help', id);
     return Object.freeze({
       version: index.version,
+      distribution,
       listSystems: () => systems,
       loadGameSystem: help,
       help,

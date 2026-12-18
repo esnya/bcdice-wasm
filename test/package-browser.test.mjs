@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { build } from 'esbuild';
@@ -27,7 +27,7 @@ function e2eServer(app) {
       if (!local.startsWith(app + sep)) {res.writeHead(404).end(); return;}
       requests.push(url.pathname);
       if (bypassCachedFeature && url.pathname.endsWith('/Cthulhu7th.rb')) {
-        res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end('corrupt asset');
+        res.writeHead(503,{'Cache-Control':'no-store'}).end();
         return;
       }
       const extension = local.slice(local.lastIndexOf('.'));
@@ -48,25 +48,30 @@ function e2eServer(app) {
 test('packed npm artifact works in a consuming app at a GitHub Pages-style subpath', {timeout:120000}, async (t) => {
   const testRoot = resolve(await mkdtemp('.build/consumer-'));
   t.after(() => rm(testRoot,{recursive:true,force:true}));
-  const packed = JSON.parse(run('npm',['pack','--json','--pack-destination',testRoot],process.cwd()))[0];
-  assert.equal(packed.name,'bcdice-wasm');
-  for (const required of ['dist/index.js','dist/index.d.ts','dist/assets/ruby.wasm','dist/assets/THIRD_PARTY/ruby.wasm-NOTICE.txt','dist/assets/THIRD_PARTY/bcdice-LICENSE.txt']) {
-    assert(packed.files.some(({path}) => path === required),required);
-  }
-  assert(!packed.files.some(({path}) => /^(src\/|scripts\/|node_modules\/|demo\/)/.test(path)));
+  const tarball = process.env.BCDICE_TARBALL
+    ? resolve(process.env.BCDICE_TARBALL)
+    : join(testRoot, JSON.parse(run('npm',['pack','--json','--pack-destination',testRoot],process.cwd()))[0].filename);
   await writeFile(join(testRoot,'package.json'), JSON.stringify({name:'consumer',private:true,type:'module'}));
-  run('npm',['install','--offline','--ignore-scripts','--no-audit','--no-fund','./'+packed.filename],testRoot);
+  run('npm',['install','--offline','--ignore-scripts','--no-audit','--no-fund',tarball],testRoot);
+  const installed = join(testRoot,'node_modules/bcdice-wasm');
+  for (const required of ['dist/index.js','dist/index.d.ts','dist/assets/ruby.wasm','dist/assets/THIRD_PARTY/ruby.wasm-NOTICE.txt','dist/assets/THIRD_PARTY/bcdice-LICENSE.txt']) {
+    await access(join(installed,required));
+  }
+  for (const unwanted of ['src','scripts','node_modules','demo']) {
+    await assert.rejects(access(join(installed,unwanted)), {code:'ENOENT'});
+  }
   run(process.execPath,['node_modules/bcdice-wasm/bin/copy-assets.mjs','assets'],testRoot);
   const conflict=spawnSync(process.execPath,['node_modules/bcdice-wasm/bin/copy-assets.mjs','assets'],{cwd:testRoot,encoding:'utf8'});
   assert.equal(conflict.status,1);
   assert.match(conflict.stderr,/Output already exists/);
   await writeFile(join(testRoot,'index.html'),'<!doctype html><meta charset=utf-8><script type="module" src="main.js"></script>');
   await writeFile(join(testRoot,'entry.js'),`
-    import { createBCDice } from 'bcdice-wasm';
+    import { createBCDice, distribution } from 'bcdice-wasm';
+    window.expectedDistribution = distribution;
     const assetBaseURL = new URL('./assets/', document.baseURI);
     window.launch = async (opt={}) => {
       window.engine = await createBCDice({assetBaseURL,...opt});
-      return {version:engine.version, systems:engine.listSystems()};
+      return {version:engine.version, distribution:engine.distribution, systems:engine.listSystems()};
     };
   `);
   await build({absWorkingDir:testRoot,entryPoints:['entry.js'],outfile:'main.js',bundle:true,platform:'browser',format:'esm',target:'es2022'});
@@ -80,8 +85,10 @@ test('packed npm artifact works in a consuming app at a GitHub Pages-style subpa
   const page=await browser.newPage();
   await page.goto(url);
   const assets=()=>requests.filter(path=>path.startsWith(prefix+'assets/')).map(path=>path.slice(prefix.length+'assets/'.length));
-  const {version,systems}=await page.evaluate(()=>window.launch());
+  const {version,distribution,systems}=await page.evaluate(()=>window.launch());
   assert.equal(version,'3.17.0');
+  assert.equal(distribution,await page.evaluate(()=>window.expectedDistribution));
+  assert(distribution && distribution!==version);
   assert.equal(systems.length,336);
   assert.equal(new Set(systems).size,336);
   assert(systems.includes('Cthulhu7th'));
@@ -125,10 +132,19 @@ test('packed npm artifact works in a consuming app at a GitHub Pages-style subpa
   await fresh.goto(url);
   const beforeRetry=assets().length;
   await assert.rejects(fresh.evaluate(()=>window.launch({fetch:(uri)=>uri.pathname.endsWith('index.json')?new Response('{}',{status:503}):fetch(uri)})),/HTTP 503/);
-  await fresh.evaluate(()=>window.launch());
-  assert.deepEqual(assets().slice(beforeRetry).filter(p=>p==='index.json'),['index.json']);
+  await assert.rejects(fresh.evaluate(()=>window.launch({fetch:async(uri)=>{
+    const response = await fetch(uri);
+    if (!uri.pathname.endsWith('index.json')) return response;
+    return Response.json({...await response.json(), distribution: 'different-generation'});
+  }})),/asset distributions do not match/);
+  assert.deepEqual(assets().slice(beforeRetry),['index.json']);
+  await fresh.evaluate(()=>{
+    Object.defineProperty(globalThis.crypto,'subtle',{value:undefined,configurable:true});
+    return window.launch();
+  });
+  assert.deepEqual(assets().slice(beforeRetry).filter(p=>p==='index.json'),['index.json','index.json']);
   poison();
-  await assert.rejects(fresh.evaluate(()=>engine.help('Cthulhu7th')),/SHA mismatch/);
+  await assert.rejects(fresh.evaluate(()=>engine.help('Cthulhu7th')),/HTTP 503/);
   const unaffected=await fresh.evaluate(()=>engine.roll('StellarKnights:Korean','STM'));
   assert.match(unaffected.text,/[\uac00-\ud7af]/);
 });

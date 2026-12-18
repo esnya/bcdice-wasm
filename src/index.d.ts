@@ -1,5 +1,5 @@
 export interface BCDiceOptions {
-  /** URL of the complete version-matched static assets directory (including the final /). */
+  /** URL of the complete distribution-matched static assets directory (including the final /). */
   assetBaseURL: URL | string;
   /** Optional transport adapter. The app/service worker is responsible for persistent caching. */
   fetch?: typeof globalThis.fetch;
@@ -30,6 +30,7 @@ export interface RollResult {
 export interface BCDiceEngine {
   /** Upstream BCDice version, not the npm package version. */
   readonly version: string;
+  readonly distribution: string;
   /** IDs only. No per-game network requests are made. */
   listSystems(): readonly string[];
   loadGameSystem(id: string): Promise<GameSystem>;
@@ -38,5 +39,8 @@ export interface BCDiceEngine {
   roll(id: string, command: string): Promise<RollResult | null>;
 }
 
-/** Browser or Web Worker in a secure context. Instantiate at most once in each realm. */
+/** Browser or Web Worker. Instantiate at most once in each realm. */
 export function createBCDice(options: BCDiceOptions): Promise<BCDiceEngine>;
+
+/** Identifies this immutable WASM and static asset distribution. */
+export const distribution: string;
